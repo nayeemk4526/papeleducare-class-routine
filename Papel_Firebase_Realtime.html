@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#004a99">
+    <title>📚 Papel Edu-Care</title>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { font-family: Arial, sans-serif; background: white; }
+        
+        body { -webkit-user-select: text; user-select: text; }
+        
+        input, select, textarea {
+            font-size: 16px !important;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            width: 100%;
+            background: white;
+            color: #333;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid #004a99;
+            background-color: #f5f5f5;
+        }
+        
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            min-height: 48px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        
+        .container { max-width: 100%; padding: 8px; margin: 0 auto; }
+        .hidden { display: none; }
+        
+        #app-student, #app-admin, #app-announcement, #app-login, #app-admin-login {
+            padding: 8px;
+            overflow-y: auto;
+            max-height: 100vh;
+            padding-bottom: 20px;
+        }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grid-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        
+        .calendar-header {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            font-size: 12px;
+            cursor: pointer;
+            background: #f8f9fa;
+        }
+        
+        .calendar-day.today {
+            background: #004a99;
+            color: white;
+            font-weight: bold;
+            border: 3px solid #f97316;
+        }
+        
+        .calendar-day.has-class {
+            background: #fff3cd;
+            border: 2px solid #f97316;
+        }
+        
+        .btn-primary { background: #004a99; color: white; }
+        .btn-secondary { background: #f97316; color: white; }
+        .btn-danger { background: #e53e3e; color: white; }
+        
+        .header {
+            background: linear-gradient(135deg, #004a99 0%, #0f172a 100%);
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        
+        .class-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 3px solid #f97316;
+            margin-bottom: 8px;
+        }
+        
+        .announcement-item {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 3px solid #e53e3e;
+            margin-bottom: 8px;
+        }
+        
+        .announcement-banner {
+            background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .sync-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        
+        .sync-success { background: #d4edda; color: #155724; }
+        .sync-error { background: #f8d7da; color: #721c24; }
+        .sync-syncing { background: #cfe2ff; color: #084298; }
+    </style>
+</head>
+<body>
+
+<!-- Setup Firebase -->
+<div id="app-setup" class="container" style="margin-top: 30%; transform: translateY(-50%);">
+    <div class="header">
+        <h1 style="font-size: 28px; margin-bottom: 8px;">🎓 Papel</h1>
+        <p style="font-size: 12px; opacity: 0.9;">Firebase সেটআপ প্রয়োজন</p>
+    </div>
+    <div style="background: white; padding: 16px; border-radius: 8px; margin-top: 20px;">
+        <p style="margin-bottom: 12px; color: #333;">আপনার Firebase Project info দিন:</p>
+        
+        <label style="display: block; font-weight: bold; color: #333; margin-bottom: 4px;">API Key:</label>
+        <input type="text" id="firebase-api-key" placeholder="আপনার API Key">
+        
+        <label style="display: block; font-weight: bold; color: #333; margin-bottom: 4px;">Project ID:</label>
+        <input type="text" id="firebase-project-id" placeholder="আপনার Project ID">
+        
+        <label style="display: block; font-weight: bold; color: #333; margin-bottom: 4px;">Database URL:</label>
+        <input type="text" id="firebase-database-url" placeholder="https://your-project.firebaseio.com">
+        
+        <button class="btn-primary" onclick="initializeFirebase()" style="margin-top: 16px;">✅ Firebase সংযোগ করুন</button>
+        
+        <p style="font-size: 11px; color: #666; margin-top: 16px;">
+            <strong>Firebase সেটআপ:</strong><br>
+            1. console.firebase.google.com এ যান<br>
+            2. নতুন project তৈরি করুন<br>
+            3. Realtime Database তৈরি করুন<br>
+            4. Project settings থেকে credentials কপি করুন<br>
+            5. উপরে paste করুন
+        </p>
+    </div>
+</div>
+
+<!-- Login -->
+<div id="app-login" class="container hidden">
+    <div class="header" style="margin-top: 30%; transform: translateY(-50%);">
+        <h1 style="font-size: 28px; margin-bottom: 8px;">🎓 Papel</h1>
+        <p style="font-size: 12px; opacity: 0.9;">ক্লাস ম্যানেজমেন্ট</p>
+    </div>
+    <div style="margin-top: 20px; margin-bottom: 40px;">
+        <button class="btn-primary" onclick="switchMode('student')">👨‍🎓 শিক্ষার্থী</button>
+        <button class="btn-secondary" onclick="switchMode('admin-login')">🔐 Admin</button>
+    </div>
+    <div style="text-align: center; font-size: 11px; color: #666; padding: 20px 0; border-top: 1px solid #ddd; margin-top: 30px;">
+        <p style="margin: 4px 0;">📱 01723-474442</p>
+        <p style="margin: 4px 0;">🌐 papeleducare.info</p>
+        <p style="margin: 8px 0; font-weight: bold; color: #004a99;">Sign of Faith! 🙏</p>
+    </div>
+</div>
+
+<!-- Admin Login -->
+<div id="app-admin-login" class="container hidden" style="margin-top: 40%; transform: translateY(-50%);">
+    <div style="background: white; padding: 24px; border-radius: 12px; margin-top: 20px;">
+        <h1 style="text-align: center; color: #004a99; margin-bottom: 16px;">🔐 Admin</h1>
+        <input type="password" id="admin-password" placeholder="পাসওয়ার্ড">
+        <button class="btn-primary" onclick="adminLogin()">লগইন</button>
+        <button class="btn-danger" onclick="switchMode('login')">পিছনে</button>
+    </div>
+</div>
+
+<!-- Student Portal -->
+<div id="app-student" class="container hidden">
+    <div id="announcements-section"></div>
+    
+    <div class="header">
+        <h1 style="font-size: 24px; margin: 0;">📚 Papel</h1>
+        <p style="font-size: 12px; margin: 4px 0 0 0; opacity: 0.9;">ক্লাস সূচী</p>
+    </div>
+    
+    <div class="sync-status sync-syncing">🔄 সার্ভার থেকে সিঙ্ক হচ্ছে...</div>
+    
+    <label style="display: block; font-weight: bold; color: #004a99; margin-bottom: 8px; margin-top: 12px;">📚 প্রোগ্রাম:</label>
+    <select id="student-program" onchange="updateStudentCalendar()">
+        <option value="Diploma">Diploma</option>
+        <option value="Admission">Admission</option>
+        <option value="BMT">BMT</option>
+        <option value="Vocational">Vocational</option>
+    </select>
+    
+    <div class="grid-2" style="margin-bottom: 12px;">
+        <button class="btn-primary" onclick="prevMonth('student')">←</button>
+        <div style="text-align: center; font-weight: bold; padding-top: 12px;" id="student-month-display"></div>
+        <button class="btn-primary" onclick="nextMonth('student')">→</button>
+    </div>
+    
+    <div class="grid-7" id="student-calendar"></div>
+    
+    <div style="background: white; border: 2px solid #004a99; border-radius: 8px; padding: 12px; margin-top: 12px;">
+        <div style="font-weight: bold; color: #004a99; margin-bottom: 10px;" id="student-selected-date"></div>
+        <div id="student-classes-list"></div>
+    </div>
+    
+    <div style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; text-align: center; font-size: 11px; color: #666;">
+        <p>📱 01723-474442</p>
+        <p>🌐 papeleducare.info</p>
+        <p>Sign of Faith! 🙏</p>
+    </div>
+</div>
+
+<!-- Admin Panel -->
+<div id="app-admin" class="container hidden">
+    <div style="background: #004a99; color: white; padding: 12px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+        <h1 style="font-size: 18px; margin: 0;">🎓 Admin</h1>
+        <button class="btn-danger" style="width: auto; padding: 8px 12px; margin: 0;" onclick="adminLogout()">লগ আউট</button>
+    </div>
+    
+    <div class="sync-status sync-syncing">🔄 সার্ভারে সিঙ্ক হচ্ছে...</div>
+    
+    <div class="grid-2" style="margin-bottom: 12px; margin-top: 12px;">
+        <button class="btn-primary" onclick="switchMode('admin')">📅 ক্লাস</button>
+        <button class="btn-secondary" onclick="switchMode('admin-announcement')">⚠️ ঘোষণা</button>
+    </div>
+    
+    <label style="display: block; font-weight: bold; color: #004a99; margin-bottom: 8px;">📚 প্রোগ্রাম:</label>
+    <select id="admin-program" onchange="updateAdminCalendar()">
+        <option value="Diploma">Diploma</option>
+        <option value="Admission">Admission</option>
+        <option value="BMT">BMT</option>
+        <option value="Vocational">Vocational</option>
+    </select>
+    
+    <div class="grid-2" style="margin-bottom: 12px;">
+        <button class="btn-primary" onclick="prevMonth('admin')">←</button>
+        <div style="text-align: center; font-weight: bold; padding-top: 12px;" id="admin-month-display"></div>
+        <button class="btn-primary" onclick="nextMonth('admin')">→</button>
+    </div>
+    
+    <div class="grid-7" id="admin-calendar"></div>
+    
+    <div style="background: white; border: 2px solid #004a99; border-radius: 8px; padding: 12px; margin-top: 12px;">
+        <div style="font-weight: bold; color: #004a99; margin-bottom: 10px;" id="admin-selected-date"></div>
+        
+        <label style="display: block; font-weight: bold; color: #333; margin-top: 12px;">সময়:</label>
+        <input type="time" id="class-time">
+        
+        <label style="display: block; font-weight: bold; color: #333;">বিষয়:</label>
+        <input type="text" id="class-subject" placeholder="বিষয়">
+        
+        <label style="display: block; font-weight: bold; color: #333;">টপিক:</label>
+        <input type="text" id="class-topic" placeholder="টপিক">
+        
+        <label style="display: block; font-weight: bold; color: #333;">শিক্ষক:</label>
+        <input type="text" id="class-teacher" placeholder="শিক্ষক">
+        
+        <label style="display: block; font-weight: bold; color: #333;">প্ল্যাটফর্ম:</label>
+        <select id="class-platform">
+            <option>Zoom</option>
+            <option>Google Meet</option>
+            <option>Facebook Live</option>
+            <option>Papel App</option>
+            <option>YouTube Live</option>
+        </select>
+        
+        <label style="display: block; font-weight: bold; color: #333;">ক্লাস লিংক/কক্ষ নং:</label>
+        <input type="text" id="class-link" placeholder="Zoom Link অথবা Room Number">
+        
+        <button class="btn-primary" onclick="addClass()">➕ ক্লাস যোগ করুন</button>
+        
+        <div id="admin-classes-list"></div>
+    </div>
+</div>
+
+<!-- Admin Announcement -->
+<div id="app-announcement" class="container hidden">
+    <div style="background: #e53e3e; color: white; padding: 12px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+        <h1 style="font-size: 18px; margin: 0;">⚠️ ঘোষণা</h1>
+        <button class="btn-primary" style="width: auto; padding: 8px 12px; margin: 0;" onclick="adminLogout()">লগ আউট</button>
+    </div>
+    
+    <div class="sync-status sync-syncing">🔄 সার্ভারে সিঙ্ক হচ্ছে...</div>
+    
+    <div class="grid-2" style="margin-bottom: 12px; margin-top: 12px;">
+        <button class="btn-primary" onclick="switchMode('admin')">📅 ক্লাস</button>
+        <button class="btn-secondary" onclick="switchMode('admin-announcement')">⚠️ ঘোষণা</button>
+    </div>
+    
+    <div style="background: white; border: 2px solid #e53e3e; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+        <h2 style="font-size: 14px; color: #e53e3e; margin-bottom: 10px;">➕ নতুন ঘোষণা</h2>
+        
+        <label style="display: block; font-weight: bold; color: #333;">শিরোনাম:</label>
+        <input type="text" id="ann-title" placeholder="শিরোনাম">
+        
+        <label style="display: block; font-weight: bold; color: #333;">বিষয়বস্তু:</label>
+        <textarea id="ann-text" placeholder="বিস্তারিত বার্তা" style="min-height: 100px;"></textarea>
+        
+        <label style="display: block; font-weight: bold; color: #333;">তারিখ:</label>
+        <input type="date" id="ann-date">
+        
+        <button class="btn-danger" onclick="addAnnouncement()">➕ ঘোষণা যোগ করুন</button>
+    </div>
+    
+    <div style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 12px;">
+        <h2 style="font-size: 14px; color: #333; margin-bottom: 10px;">📢 সকল ঘোষণা</h2>
+        <div id="announcements-list"></div>
+    </div>
+</div>
+
+<script>
+    let db = null;
+    let currentMode = 'setup';
+    let adminYear = 2026, adminMonth = 5, adminDate = 1;
+    let studentYear = 2026, studentMonth = 5, studentDate = 1;
+    let adminProgram = 'Diploma', studentProgram = 'Diploma';
+    
+    let classes = {};
+    let announcements = [];
+    
+    const TODAY = new Date(2026, 5, 1);
+    const today = TODAY.toISOString().split('T')[0];
+    const monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    
+    function initializeFirebase() {
+        const apiKey = document.getElementById('firebase-api-key').value;
+        const projectId = document.getElementById('firebase-project-id').value;
+        const databaseUrl = document.getElementById('firebase-database-url').value;
+        
+        if (!apiKey || !projectId || !databaseUrl) {
+            alert('সব তথ্য পূরণ করুন!');
+            return;
+        }
+        
+        const firebaseConfig = {
+            apiKey: apiKey,
+            projectId: projectId,
+            databaseURL: databaseUrl
+        };
+        
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+            
+            // শুরু করুন
+            loadDataFromFirebase();
+            switchMode('login');
+            alert('✅ Firebase সংযোগ সফল!');
+        } catch (error) {
+            alert('❌ সংযোগ ব্যর্থ: ' + error.message);
+        }
+    }
+    
+    function loadDataFromFirebase() {
+        if (!db) return;
+        
+        // ক্লাস লোড করুন
+        db.ref('classes').on('value', (snapshot) => {
+            classes = snapshot.val() || {};
+            updateStudentDisplay();
+            updateAdminDisplay();
+        });
+        
+        // ঘোষণা লোড করুন
+        db.ref('announcements').on('value', (snapshot) => {
+            announcements = snapshot.val() || [];
+            if (!Array.isArray(announcements)) {
+                announcements = Object.values(announcements);
+            }
+            updateAnnouncementsBanner();
+            updateAnnouncementDisplay();
+        });
+    }
+    
+    function saveToFirebase(path, data) {
+        if (!db) {
+            console.error('Firebase not initialized');
+            return;
+        }
+        db.ref(path).set(data).catch(err => {
+            alert('সার্ভারে সেভ করতে ব্যর্থ: ' + err.message);
+        });
+    }
+    
+    function getDayOfWeek(year, month, day) {
+        let m = month + 1, y = year;
+        if (m < 3) { m += 12; y -= 1; }
+        const K = y % 100;
+        const J = Math.floor(y / 100);
+        const h = (day + Math.floor(13 * (m + 1) / 5) + K + Math.floor(K / 4) + Math.floor(J / 4) - 2 * J) % 7;
+        return (h + 6) % 7;
+    }
+    
+    function getCalendarDays(year, month) {
+        const firstDay = getDayOfWeek(year, month, 1);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const days = [];
+        for (let i = 0; i < firstDay; i++) days.push(null);
+        for (let i = 1; i <= daysInMonth; i++) days.push(i);
+        return days;
+    }
+    
+    function getDateStr(year, month, day) {
+        return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+    
+    function getDayClasses(dateStr, program) {
+        if (!classes[dateStr]) return [];
+        const dayClasses = classes[dateStr];
+        if (!Array.isArray(dayClasses)) return Object.values(dayClasses).filter(c => c.program === program);
+        return dayClasses.filter(c => c.program === program);
+    }
+    
+    function switchMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('[id^="app-"]').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`app-${mode}`).classList.remove('hidden');
+        
+        if (mode === 'student') {
+            updateStudentDisplay();
+        } else if (mode === 'admin') {
+            updateAdminDisplay();
+        } else if (mode === 'admin-announcement') {
+            updateAnnouncementDisplay();
+        }
+    }
+    
+    function adminLogin() {
+        const pwd = document.getElementById('admin-password').value;
+        if (pwd === 'papel2024') {
+            switchMode('admin');
+        } else {
+            alert('ভুল পাসওয়ার্ড!');
+            document.getElementById('admin-password').value = '';
+        }
+    }
+    
+    function adminLogout() {
+        document.getElementById('admin-password').value = '';
+        switchMode('login');
+    }
+    
+    function updateStudentDisplay() {
+        updateStudentCalendar();
+        updateStudentClasses();
+        updateAnnouncementsBanner();
+    }
+    
+    function updateAdminDisplay() {
+        updateAdminCalendar();
+        updateAdminClasses();
+    }
+    
+    function updateStudentCalendar() {
+        const days = getCalendarDays(studentYear, studentMonth);
+        const html = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'].map(d => 
+            `<div class="calendar-header">${d}</div>`
+        ).join('');
+        
+        const calendarDays = days.map((day) => {
+            if (!day) return `<div class="calendar-day"></div>`;
+            const dateStr = getDateStr(studentYear, studentMonth, day);
+            const isToday = dateStr === today;
+            const hasClass = getDayClasses(dateStr, studentProgram).length > 0;
+            const classes = `calendar-day ${isToday ? 'today' : ''} ${hasClass && !isToday ? 'has-class' : ''}`;
+            return `<div class="${classes}" onclick="selectStudentDate(${day})">${day}</div>`;
+        }).join('');
+        
+        document.getElementById('student-calendar').innerHTML = html + calendarDays;
+        document.getElementById('student-month-display').textContent = `${monthNames[studentMonth]} ${studentYear}`;
+        document.getElementById('student-program').value = studentProgram;
+        updateStudentClasses();
+    }
+    
+    function updateAdminCalendar() {
+        const days = getCalendarDays(adminYear, adminMonth);
+        const html = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'].map(d => 
+            `<div class="calendar-header">${d}</div>`
+        ).join('');
+        
+        const calendarDays = days.map((day) => {
+            if (!day) return `<div class="calendar-day"></div>`;
+            const dateStr = getDateStr(adminYear, adminMonth, day);
+            const isToday = dateStr === today;
+            const hasClass = getDayClasses(dateStr, adminProgram).length > 0;
+            const classes = `calendar-day ${isToday ? 'today' : ''} ${hasClass && !isToday ? 'has-class' : ''}`;
+            return `<div class="${classes}" onclick="selectAdminDate(${day})">${day}</div>`;
+        }).join('');
+        
+        document.getElementById('admin-calendar').innerHTML = html + calendarDays;
+        document.getElementById('admin-month-display').textContent = `${monthNames[adminMonth]} ${adminYear}`;
+        document.getElementById('admin-program').value = adminProgram;
+        updateAdminClasses();
+    }
+    
+    function selectStudentDate(day) {
+        studentDate = day;
+        updateStudentClasses();
+    }
+    
+    function selectAdminDate(day) {
+        adminDate = day;
+        updateAdminClasses();
+    }
+    
+    function updateStudentClasses() {
+        const dateStr = getDateStr(studentYear, studentMonth, studentDate);
+        const dayClasses = getDayClasses(dateStr, studentProgram);
+        
+        document.getElementById('student-selected-date').innerHTML = 
+            `📅 ${String(studentDate).padStart(2, '0')}/${String(studentMonth + 1).padStart(2, '0')}/${studentYear}`;
+        
+        if (dayClasses.length === 0) {
+            document.getElementById('student-classes-list').innerHTML = '<p style="text-align: center; color: #999;">এই প্রোগ্রামে কোনো ক্লাস নেই</p>';
+        } else {
+            document.getElementById('student-classes-list').innerHTML = dayClasses.map(cls => {
+                let linkHtml = '';
+                if (cls.link) {
+                    if (cls.link.startsWith('http://') || cls.link.startsWith('https://')) {
+                        linkHtml = `<a href="${cls.link}" target="_blank" style="display: inline-block; background: #004a99; color: white; padding: 8px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-top: 8px; text-decoration: none;">🔗 যোগ দিন</a>`;
+                    } else {
+                        linkHtml = `<div style="background: #f0f8ff; padding: 8px; border-radius: 4px; border-left: 3px solid #004a99; margin-top: 8px; font-size: 11px; color: #333;">📍 ${cls.link}</div>`;
+                    }
+                }
+                return `
+                <div class="class-item">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <strong style="color: #004a99;">⏰ ${cls.time}</strong>
+                        <span style="background: #f97316; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">${cls.platform}</span>
+                    </div>
+                    <div style="font-size: 11px; color: #333;">📚 ${cls.subject}</div>
+                    <div style="font-size: 10px; color: #666; margin-top: 2px;">🎯 ${cls.topic}</div>
+                    <div style="font-size: 10px; color: #666; margin-top: 2px;">👨‍🏫 ${cls.teacher}</div>
+                    ${linkHtml}
+                </div>
+            `}).join('');
+        }
+    }
+    
+    function updateAdminClasses() {
+        const dateStr = getDateStr(adminYear, adminMonth, adminDate);
+        const dayClasses = getDayClasses(dateStr, adminProgram);
+        
+        document.getElementById('admin-selected-date').innerHTML = 
+            `📅 ${String(adminDate).padStart(2, '0')}/${String(adminMonth + 1).padStart(2, '0')}/${adminYear}`;
+        
+        const classList = dayClasses.map(cls => `
+            <div class="class-item">
+                <div style="display: flex; justify-content: space-between;">
+                    <strong style="color: #004a99;">⏰ ${cls.time}</strong>
+                    <button style="width: auto; padding: 6px 10px; margin: 0; background: #e53e3e; color: white; font-size: 11px; min-height: 32px;" onclick="deleteClass('${cls.date}', '${cls.id}')">🗑️</button>
+                </div>
+                <div style="font-size: 11px; color: #333; margin-top: 4px;">📚 ${cls.subject}</div>
+            </div>
+        `).join('');
+        
+        document.getElementById('admin-classes-list').innerHTML = classList;
+    }
+    
+    function addClass() {
+        const dateStr = getDateStr(adminYear, adminMonth, adminDate);
+        const time = document.getElementById('class-time').value;
+        const subject = document.getElementById('class-subject').value;
+        const topic = document.getElementById('class-topic').value;
+        const teacher = document.getElementById('class-teacher').value;
+        const platform = document.getElementById('class-platform').value;
+        const link = document.getElementById('class-link').value;
+        
+        if (!time || !subject) {
+            alert('সময় এবং বিষয় পূরণ করুন!');
+            return;
+        }
+        
+        if (!classes[dateStr]) classes[dateStr] = [];
+        const newClass = {
+            id: Date.now().toString(),
+            date: dateStr,
+            program: adminProgram,
+            time, subject, topic, teacher, platform, link
+        };
+        
+        if (Array.isArray(classes[dateStr])) {
+            classes[dateStr].push(newClass);
+        } else {
+            classes[dateStr] = [newClass];
+        }
+        
+        saveToFirebase('classes', classes);
+        
+        document.getElementById('class-time').value = '';
+        document.getElementById('class-subject').value = '';
+        document.getElementById('class-topic').value = '';
+        document.getElementById('class-teacher').value = '';
+        document.getElementById('class-link').value = '';
+        
+        alert('✅ ক্লাস যোগ হয়েছে! (সব শিক্ষার্থীর কাছে পাঠানো হচ্ছে...)');
+    }
+    
+    function deleteClass(dateStr, id) {
+        if (confirm('মুছে ফেলবেন?')) {
+            if (Array.isArray(classes[dateStr])) {
+                classes[dateStr] = classes[dateStr].filter(c => c.id !== id);
+            } else {
+                delete classes[dateStr][id];
+            }
+            if (Object.keys(classes[dateStr]).length === 0) delete classes[dateStr];
+            saveToFirebase('classes', classes);
+        }
+    }
+    
+    function addAnnouncement() {
+        const title = document.getElementById('ann-title').value;
+        const text = document.getElementById('ann-text').value;
+        const date = document.getElementById('ann-date').value;
+        
+        if (!title || !text) {
+            alert('শিরোনাম এবং বিষয়বস্তু পূরণ করুন!');
+            return;
+        }
+        
+        const newAnn = { id: Date.now().toString(), title, text, date };
+        const newAnnouncements = [newAnn, ...announcements];
+        saveToFirebase('announcements', newAnnouncements);
+        
+        document.getElementById('ann-title').value = '';
+        document.getElementById('ann-text').value = '';
+        document.getElementById('ann-date').value = getDateStr(adminYear, adminMonth, adminDate);
+        
+        alert('✅ ঘোষণা যোগ হয়েছে! (সব শিক্ষার্থীর কাছে পাঠানো হচ্ছে...)');
+    }
+    
+    function deleteAnnouncement(id) {
+        if (confirm('মুছে ফেলবেন?')) {
+            announcements = announcements.filter(a => a.id !== id);
+            saveToFirebase('announcements', announcements);
+        }
+    }
+    
+    function updateAnnouncementDisplay() {
+        document.getElementById('announcements-list').innerHTML = announcements.length === 0 ? 
+            '<p style="text-align: center; color: #999;">কোনো ঘোষণা নেই</p>' :
+            announcements.map(ann => `
+                <div class="announcement-item">
+                    <div style="display: flex; justify-content: space-between;">
+                        <strong style="color: #e53e3e;">⚠️ ${ann.title}</strong>
+                        <button style="width: auto; padding: 6px 10px; margin: 0; background: #e53e3e; color: white; font-size: 11px; min-height: 32px;" onclick="deleteAnnouncement('${ann.id}')">🗑️</button>
+                    </div>
+                    <div style="font-size: 11px; color: #333; margin-top: 4px;">${ann.text}</div>
+                    <div style="font-size: 10px; color: #666; margin-top: 4px;">📅 ${ann.date}</div>
+                </div>
+            `).join('');
+        
+        document.getElementById('ann-date').value = getDateStr(adminYear, adminMonth, adminDate);
+    }
+    
+    function updateAnnouncementsBanner() {
+        document.getElementById('announcements-section').innerHTML = announcements.slice(0, 2).map(ann => `
+            <div class="announcement-banner">
+                <strong>⚠️ জরুরী: ${ann.title}</strong>
+                <p style="margin-top: 4px; font-size: 12px;">${ann.text}</p>
+            </div>
+        `).join('');
+    }
+    
+    function prevMonth(mode) {
+        if (mode === 'admin') {
+            adminMonth = adminMonth === 0 ? 11 : adminMonth - 1;
+            updateAdminCalendar();
+        } else {
+            studentMonth = studentMonth === 0 ? 11 : studentMonth - 1;
+            updateStudentCalendar();
+        }
+    }
+    
+    function nextMonth(mode) {
+        if (mode === 'admin') {
+            adminMonth = adminMonth === 11 ? 0 : adminMonth + 1;
+            updateAdminCalendar();
+        } else {
+            studentMonth = studentMonth === 11 ? 0 : studentMonth + 1;
+            updateStudentCalendar();
+        }
+    }
+    
+    document.getElementById('student-program').addEventListener('change', (e) => {
+        studentProgram = e.target.value;
+        updateStudentCalendar();
+    });
+    
+    document.getElementById('admin-program').addEventListener('change', (e) => {
+        adminProgram = e.target.value;
+        updateAdminCalendar();
+    });
+</script>
+
+</body>
+</html>
